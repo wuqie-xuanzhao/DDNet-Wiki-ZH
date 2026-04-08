@@ -10,30 +10,11 @@ DDNet 中文 Wiki 内容
 
 ```
 .
-├── md-pages/           # Markdown 格式的中文 Wiki 页面 (84个文件)
-├── xml-pages/          # XML 格式的 Wiki 页面 (50个文件)
-├── DDNet-en.xml        # 英文版 Wiki 源文件
-├── DDNet-zh.xml        # 中文版 Wiki 源文件
+├── WIKI_MD/            # Markdown 格式的中文 Wiki 页面 
+├── images/             # md 文件的图片
+├── videos/             # md 文件的视频
 └── README.md           # 本文件
 ```
-
-## 内容分类
-
-### 游戏机制
-
-- 移动技巧：深飞、火箭飞行、锤子飞行、边缘跳跃等
-- 武器装备：钩子、锤子、霰弹枪、榴弹、激光枪等
-- 游戏元素：冰冻、传送器、喷气背包、假人等
-
-### 游戏模式
-
-- DDRace、FNG、Gores、感染模式、ZCatch 等
-
-### 其他
-
-- 地图制作指南
-- 设置与命令
-- 常见问题与故障排除
 
 ## 双平台同步
 
@@ -56,4 +37,4 @@ git push gitee main
 
 ## 许可证
 
-内容来源于 DDNet 官方 Wiki，遵循相应开源协议。
+内容来源于 DDNet 官方 Wiki，遵循相应开源协议。├── WIKI_MD/           # Markdown 格式的中文 Wiki 页面 (84个文件)
