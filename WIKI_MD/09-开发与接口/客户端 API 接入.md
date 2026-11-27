@@ -17,7 +17,7 @@ categories: ["09-开发与接口"]
 - 限流：目录类接口共用 `120 次/分钟/IP`，超限返回 `429`。
 - 跨域：目录接口返回 `Access-Control-Allow-Origin: *`，浏览器与插件均可直接读取。
 - 版本：`/v1/meta` 的 `contract_version` 只在字段语义发生不兼容变化时递增。客户端应拒绝加载无法识别的版本。
-- 文件域名：贴图仍在又拍云 CDN，Bind 的 cfg/txt/zip 与卡片截图改由源站直出，见「文件托管与下载」。
+- 文件域名：贴图走又拍云 CDN，Bind 的 cfg/txt/zip 与卡片截图由源站直出，见「文件托管与下载」。
 
 ## 端点总表
 
@@ -31,6 +31,19 @@ categories: ["09-开发与接口"]
 | `GET /v1/cfg-files` | cfg/txt/zip 下载分组 | 中 |
 | `GET /v1/binds` | 社区 Bind 投稿（最多 200 条） | 小 |
 | `GET /v1/contributors?limit=` | 名人堂聚合 | 小 |
+
+## 接入顺序
+
+客户端只要按这个顺序接，四步就能拿到全部数据：
+
+1. **握手**：`GET /v1/meta`，读 `contract_version`；不是 `1` 就停止加载并提示升级客户端。
+2. **贴图目录**：`GET /v1/textures`，按 `base` / `suffix` / `h` / `w` 拼地址（规则见下文），
+   把 `ETag` 和响应体一起存到本地。
+3. **Bind 卡片**：`GET /v1/bind-cards`，渲染 `title` / `tags` / `description` / `commandVariants`；
+   卡片截图与 `fileUrl` 都按返回的绝对地址直接用。
+4. **下载**：cfg/txt/zip 直接用 `/v1/cfg-files` 里的 `url`；不要自己拼服务器路径。
+
+每次启动重复 2–3 步并带上 `If-None-Match`，`304` 就继续用本地缓存。
 
 ## /v1/meta
 
@@ -157,7 +170,7 @@ categories: ["09-开发与接口"]
 - 卡片正文 `description` 使用站点的轻量语法，见 [[Bind 卡片书写规则]]。
 - `tags` 最多 8 个。
 - 默认过滤 `visibility=hidden` 的条目。
-- 文件缺失时返回 `503`；客户端可回退到 `/data/binds.json`。
+- 目录文件暂时读不到时返回 `503`，客户端保留上一次成功的列表即可。
 
 ## /v1/binds（社区投稿）
 
@@ -185,8 +198,8 @@ categories: ["09-开发与接口"]
 }
 ```
 
-`bind_type=text` 表示在线卡片，`file` 表示历史 cfg 文件。`file_url` 在有附件时才非空。
-`bind_images` 是完整列表（最多 8 张），`bind_image_url` 保留第一张以兼容旧客户端。
+`bind_type=text` 表示在线卡片，`file` 表示随投稿上传的 cfg。`file_url` 在有附件时才非空。
+`bind_images` 是完整列表（最多 8 张），`bind_image_url` 是第一张的快捷字段。
 
 ## 文件托管与下载
 
@@ -216,9 +229,12 @@ https://ddrace.cn/files/bind/Bind_全量包/<文件>          # 完整包
 ## 缓存与更新
 
 1. 首次启动：`GET /v1/meta` → 判断 `contract_version` → `GET /v1/textures`。
-2. 之后每次启动：带上次的 `ETag` 请求 `If-None-Match`；`304` 直接读本地缓存。
+2. 之后每次启动：把上次响应的 `ETag` 原样放进 `If-None-Match` 请求头。
+   - `304 Not Modified`：响应没有 body，继续用本地缓存，不要再解析 `data`。
+   - `200`：用新响应体整体替换本地缓存，并保存新的 `ETag`。
 3. 目录每天最多主动刷新一次即可；审核通过的内容允许有几分钟延迟。
-4. 缩略图按 `id` 缓存到本地，文件名建议 `<id>.webp`。
+4. 缩略图按 `id` 缓存到本地，文件名建议 `<id>.webp`；`.map` 用 `w` 拼出的预览图单独存。
+5. Bind 下载文件是 `Cache-Control: max-age=3600`，不要自行加长缓存；文件改名后旧地址会 `404`。
 
 ## 错误处理
 
@@ -231,7 +247,7 @@ https://ddrace.cn/files/bind/Bind_全量包/<文件>          # 完整包
 
 ## 版本策略
 
-- 只增字段不删字段；删除或改语义必须递增 `contract_version`。
+- `contract_version` 只在字段语义发生不兼容变化时递增，客户端只认当前值。
 - 新字段一律可选，客户端遇到未知字段应忽略而不是报错。
-- 旧字段至少保留一个 `contract_version` 周期，并在 `meta` 中标注弃用。
+- 字段下线与语义变更都随 `contract_version` 一起发布，客户端按版本号整体切换。
 
