@@ -17,6 +17,7 @@ categories: ["09-开发与接口"]
 - 限流：目录类接口共用 `120 次/分钟/IP`，超限返回 `429`。
 - 跨域：目录接口返回 `Access-Control-Allow-Origin: *`，浏览器与插件均可直接读取。
 - 版本：`/v1/meta` 的 `contract_version` 只在字段语义发生不兼容变化时递增。客户端应拒绝加载无法识别的版本。
+- 文件域名：贴图仍在又拍云 CDN，Bind 的 cfg/txt/zip 与卡片截图改由源站直出，见「文件托管与下载」。
 
 ## 端点总表
 
@@ -186,6 +187,31 @@ categories: ["09-开发与接口"]
 
 `bind_type=text` 表示在线卡片，`file` 表示历史 cfg 文件。`file_url` 在有附件时才非空。
 `bind_images` 是完整列表（最多 8 张），`bind_image_url` 保留第一张以兼容旧客户端。
+
+## 文件托管与下载
+
+站点有两类文件源，**不要假设同一个前缀**：
+
+| 内容 | 前缀 | 说明 |
+| --- | --- | --- |
+| 贴图、粒子、HUD（`assets`） | `https://up.muui.cn/DDNet/assets/hash/` | 又拍云 CDN，支持 `!/format/webp` 之类的图片处理后缀 |
+| Bind 的 cfg/txt/zip、Bind 卡片截图 | `https://ddrace.cn/files/bind/` | 源站直出，**没有**图片处理后缀 |
+
+Bind 文件的目录结构与仓库里的 `private/Bind/` 一一对应：
+
+```
+https://ddrace.cn/files/bind/Bind_指令工坊.cfg          # 工坊主文件
+https://ddrace.cn/files/bind/<分类>/<文件>               # 分类下的 cfg/txt/zip
+https://ddrace.cn/files/bind/Bind_全量包/<文件>          # 完整包
+```
+
+- 路径逐段做 URL 编码（中文、空格、`#` 都要编码），拼接时不要自行改写大小写。
+- 主文件的规范名固定是 `Bind_指令工坊.cfg`，即使源文件名大小写不同。
+- `/v1/cfg-files` 返回的 `url` 已经是完整地址，原样使用；不要在前面再拼 CDN 域名。
+- 响应带 `ETag`、`Last-Modified`、`Accept-Ranges`，`Cache-Control: public, max-age=3600`；
+  下载大 zip 支持断点续传。文件内容不变时可以用 `If-None-Match` 换 `304`。
+- 返回 `404` 表示文件已改名或下架，不要长期缓存这个结果。
+- 源站目录只镜像 `private/Bind` 的公开文件（cfg/txt/zip 与截图），其余路径一律 404。
 
 ## 缓存与更新
 
