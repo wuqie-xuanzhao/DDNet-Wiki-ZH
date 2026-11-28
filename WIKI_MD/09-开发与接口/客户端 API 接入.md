@@ -170,6 +170,8 @@ categories: ["09-开发与接口"]
 - 卡片正文 `description` 使用站点的轻量语法，见 [[Bind 卡片书写规则]]。
 - `tags` 最多 8 个。
 - 默认过滤 `visibility=hidden` 的条目。
+- 列表已经包含审核通过的社区投稿（id 形如 `bind-submission-12`），与工坊卡片同一套分类和排序，
+  客户端不需要再单独拉 `/v1/binds`。
 - 目录文件暂时读不到时返回 `503`，客户端保留上一次成功的列表即可。
 
 ## /v1/binds（社区投稿）
@@ -209,6 +211,7 @@ categories: ["09-开发与接口"]
 | --- | --- | --- |
 | 贴图、粒子、HUD（`assets`） | `https://up.muui.cn/DDNet/assets/hash/` | 又拍云 CDN，支持 `!/format/webp` 之类的图片处理后缀 |
 | Bind 的 cfg/txt/zip、Bind 卡片截图 | `https://ddrace.cn/files/bind/` | 源站直出，**没有**图片处理后缀 |
+| Wiki 图片与视频 | `https://ddrace.cn/files/wiki/` | 源站直出，视频支持 Range 拖动进度 |
 
 Bind 文件的目录结构与仓库里的 `private/Bind/` 一一对应：
 
@@ -224,7 +227,8 @@ https://ddrace.cn/files/bind/Bind_全量包/<文件>          # 完整包
 - 响应带 `ETag`、`Last-Modified`、`Accept-Ranges`，`Cache-Control: public, max-age=3600`；
   下载大 zip 支持断点续传。文件内容不变时可以用 `If-None-Match` 换 `304`。
 - 返回 `404` 表示文件已改名或下架，不要长期缓存这个结果。
-- 源站目录只镜像 `private/Bind` 的公开文件（cfg/txt/zip 与截图），其余路径一律 404。
+- `/files/bind/` 只镜像 `private/Bind` 的公开文件，`/files/wiki/` 只镜像 Wiki 的图片与视频，
+  其余路径一律 404。
 
 ## 缓存与更新
 
